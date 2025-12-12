@@ -1,0 +1,20 @@
+{
+  "$schema": "./schema/algorithm.schema.json",
+  "name": "Example Algorithm Repository",
+  "version": "1.0.0",
+  "description": "Example external algorithm repository for CPPModel",
+  "author": "Your Name",
+  "repository": "https://github.com/username/cppmodel-algorithms",
+  "algorithms": [
+    {
+      "id": "proportional-controller",
+      "path": "algorithms/proportional-controller",
+      "description": "Simple proportional (P) controller"
+    },
+    {
+      "id": "lead-lag-compensator",
+      "path": "algorithms/lead-lag-compensator",
+      "description": "Lead-lag compensator for phase adjustment"
+    }
+  ]
+}

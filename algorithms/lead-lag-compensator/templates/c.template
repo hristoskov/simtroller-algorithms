@@ -1,0 +1,126 @@
+/**
+ * Lead-Lag Compensator - C Implementation
+ * Generated from CPPModel
+ * 
+ * Combines phase lead and lag networks for improved control performance.
+ */
+
+#ifndef LEAD_LAG_COMPENSATOR_H
+#define LEAD_LAG_COMPENSATOR_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * Compensator parameters
+ */
+typedef struct {
+    float k;            /**< Overall gain */
+    float tau_lead;     /**< Lead time constant */
+    float tau_lag;      /**< Lag time constant */
+    float alpha;        /**< Lead ratio (< 1) */
+    float beta;         /**< Lag ratio (> 1) */
+    float output_min;   /**< Minimum output limit */
+    float output_max;   /**< Maximum output limit */
+} LeadLagParams;
+
+/**
+ * Compensator state
+ */
+typedef struct {
+    float output;           /**< Current output */
+    float lead_state;       /**< Lead network state */
+    float lag_state;        /**< Lag network state */
+    float prev_error;       /**< Previous error */
+    float prev_lead_out;    /**< Previous lead output */
+} LeadLagState;
+
+/**
+ * Initialize parameters with defaults
+ */
+static inline void lead_lag_init_params(LeadLagParams* params) {
+    params->k = 2.0f;
+    params->tau_lead = 0.2f;
+    params->tau_lag = 1.0f;
+    params->alpha = 0.2f;
+    params->beta = 5.0f;
+    params->output_min = -1000.0f;
+    params->output_max = 1000.0f;
+}
+
+/**
+ * Initialize state
+ */
+static inline void lead_lag_init_state(LeadLagState* state) {
+    state->output = 0.0f;
+    state->lead_state = 0.0f;
+    state->lag_state = 0.0f;
+    state->prev_error = 0.0f;
+    state->prev_lead_out = 0.0f;
+}
+
+/**
+ * Execute one compensator cycle
+ * @param params Pointer to parameters
+ * @param state Pointer to state (updated in place)
+ * @param setpoint Desired setpoint
+ * @param feedback Current feedback
+ * @param dt Time step in seconds
+ * @return Compensator output
+ */
+static inline float lead_lag_cyclic(
+    const LeadLagParams* params,
+    LeadLagState* state,
+    float setpoint,
+    float feedback,
+    float dt
+) {
+    /* Calculate error */
+    float error = setpoint - feedback;
+    
+    /* Lead network: (1 + tau_lead*s) / (1 + alpha*tau_lead*s) */
+    float lead_tau_pole = params->alpha * params->tau_lead;
+    float lead_coeff = dt / (lead_tau_pole + dt);
+    float deriv_coeff = params->tau_lead / (lead_tau_pole + dt);
+    
+    float lead_out = (1.0f - lead_coeff) * state->lead_state 
+                   + lead_coeff * error 
+                   + deriv_coeff * (error - state->prev_error);
+    
+    /* Lag network: (1 + beta*tau_lag*s) / (1 + tau_lag*s) */
+    float lag_tau_zero = params->beta * params->tau_lag;
+    float lag_coeff = dt / (params->tau_lag + dt);
+    float lag_deriv_coeff = lag_tau_zero / (params->tau_lag + dt);
+    
+    float lag_out = (1.0f - lag_coeff) * state->lag_state 
+                  + lag_coeff * lead_out 
+                  + lag_deriv_coeff * (lead_out - state->prev_lead_out);
+    
+    /* Apply gain */
+    float output = params->k * lag_out;
+    
+    /* Apply limits */
+    if (output > params->output_max) {
+        output = params->output_max;
+    } else if (output < params->output_min) {
+        output = params->output_min;
+    }
+    
+    /* Update state */
+    state->output = output;
+    state->lead_state = lead_out;
+    state->lag_state = lag_out;
+    state->prev_error = error;
+    state->prev_lead_out = lead_out;
+    
+    return output;
+}
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* LEAD_LAG_COMPENSATOR_H */

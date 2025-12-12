@@ -1,0 +1,8 @@
+
+node_modeules/
+dist/
+.env
+.DS_Store
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,130 @@
+/**
+ * Proportional Controller - C++ Implementation
+ * Generated from CPPModel
+ * 
+ * Simple P controller: u(t) = Kp * e(t)
+ */
+
+#pragma once
+
+#include <algorithm>
+#include <cstdint>
+
+namespace control {
+
+/**
+ * @brief Proportional (P) Controller
+ * 
+ * Implements a simple proportional controller with output limiting.
+ * 
+ * @tparam T Numeric type (float or double)
+ */
+template<typename T = float>
+class PController {
+public:
+    /**
+     * @brief Controller parameters
+     */
+    struct Params {
+        T kp = static_cast<T>(2);           ///< Proportional gain
+        T outputMin = static_cast<T>(-1000); ///< Minimum output limit
+        T outputMax = static_cast<T>(1000);  ///< Maximum output limit
+    };
+
+    /**
+     * @brief Controller state
+     */
+    struct State {
+        T output = static_cast<T>(0);  ///< Current output
+        T error = static_cast<T>(0);   ///< Current error
+    };
+
+private:
+    Params params_;
+    State state_;
+
+public:
+    /**
+     * @brief Construct with default parameters
+     */
+    PController() = default;
+
+    /**
+     * @brief Construct with custom parameters
+     * @param params Controller parameters
+     */
+    explicit PController(const Params& params) : params_(params) {}
+
+    /**
+     * @brief Reset controller state
+     */
+    void reset() {
+        state_ = State{};
+    }
+
+    /**
+     * @brief Set controller parameters
+     * @param params New parameters
+     */
+    void setParams(const Params& params) {
+        params_ = params;
+    }
+
+    /**
+     * @brief Get current parameters
+     * @return Current parameters
+     */
+    const Params& getParams() const {
+        return params_;
+    }
+
+    /**
+     * @brief Get current state
+     * @return Current state
+     */
+    const State& getState() const {
+        return state_;
+    }
+
+    /**
+     * @brief Execute one control cycle
+     * @param setpoint Desired setpoint
+     * @param feedback Current process feedback
+     * @param dt Time step in seconds (unused for P control)
+     * @return Control output
+     */
+    T cyclic(T setpoint, T feedback, [[maybe_unused]] T dt = static_cast<T>(0)) {
+        // Calculate error
+        state_.error = setpoint - feedback;
+        
+        // Proportional term
+        state_.output = params_.kp * state_.error;
+        
+        // Apply output limits
+        state_.output = std::clamp(state_.output, params_.outputMin, params_.outputMax);
+        
+        return state_.output;
+    }
+
+    /**
+     * @brief Get current output
+     * @return Current output value
+     */
+    T getOutput() const {
+        return state_.output;
+    }
+
+    /**
+     * @brief Get current error
+     * @return Current error value
+     */
+    T getError() const {
+        return state_.error;
+    }
+};
+
+// Type aliases
+using PControllerF = PController<float>;
+using PControllerD = PController<double>;
+
+} // namespace control

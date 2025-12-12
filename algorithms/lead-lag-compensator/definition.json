@@ -1,0 +1,71 @@
+{
+  "id": "lead-lag-compensator",
+  "name": "Lead-Lag Compensator",
+  "shortName": "Lead-Lag",
+  "description": "Phase lead-lag compensator for adjusting system dynamics. Combines lead (phase advance) and lag (phase retard) networks for improved transient response and steady-state accuracy.",
+  "category": "controller",
+  "complexity": "advanced",
+  "simulationMode": "closed-loop",
+  "plantId": "first-order-plant",
+  "parameters": [
+    {
+      "id": "k",
+      "name": "Gain (K)",
+      "description": "Overall compensator gain",
+      "min": 0.1,
+      "max": 20,
+      "default": 2,
+      "step": 0.1,
+      "unit": ""
+    },
+    {
+      "id": "tauLead",
+      "name": "Lead Time Constant (τ_lead)",
+      "description": "Time constant for the lead (zero) network. Adds phase lead to improve transient response.",
+      "min": 0.01,
+      "max": 2,
+      "default": 0.2,
+      "step": 0.01,
+      "unit": "s"
+    },
+    {
+      "id": "tauLag",
+      "name": "Lag Time Constant (τ_lag)",
+      "description": "Time constant for the lag (pole) network. Adds phase lag to reduce steady-state error.",
+      "min": 0.01,
+      "max": 5,
+      "default": 1,
+      "step": 0.01,
+      "unit": "s"
+    },
+    {
+      "id": "alpha",
+      "name": "Lead Ratio (α)",
+      "description": "Ratio determining the amount of phase lead. α < 1 gives phase lead.",
+      "min": 0.05,
+      "max": 1,
+      "default": 0.2,
+      "step": 0.05,
+      "unit": ""
+    },
+    {
+      "id": "beta",
+      "name": "Lag Ratio (β)",
+      "description": "Ratio determining the amount of phase lag. β > 1 gives phase lag.",
+      "min": 1,
+      "max": 20,
+      "default": 5,
+      "step": 0.5,
+      "unit": ""
+    }
+  ],
+  "tags": ["compensator", "phase", "advanced", "frequency-domain"],
+  "inputs": [
+    { "id": "setpoint", "name": "Setpoint", "color": "#22c55e" },
+    { "id": "feedback", "name": "Process Feedback", "color": "#3b82f6" }
+  ],
+  "outputs": [
+    { "id": "output", "name": "Compensator Output", "color": "#ef4444" },
+    { "id": "leadOutput", "name": "Lead Network Output", "color": "#f59e0b" }
+  ]
+}

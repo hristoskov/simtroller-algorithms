@@ -1,0 +1,91 @@
+/**
+ * Proportional Controller - C Implementation
+ * Generated from CPPModel
+ * 
+ * Simple P controller: u(t) = Kp * e(t)
+ */
+
+#ifndef P_CONTROLLER_H
+#define P_CONTROLLER_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/**
+ * Controller parameters
+ */
+typedef struct {
+    float kp;           /**< Proportional gain */
+    float output_min;   /**< Minimum output limit */
+    float output_max;   /**< Maximum output limit */
+} PControllerParams;
+
+/**
+ * Controller state
+ */
+typedef struct {
+    float output;       /**< Current output value */
+    float error;        /**< Current error value */
+} PControllerState;
+
+/**
+ * Initialize controller with default parameters
+ * @param params Pointer to parameters structure
+ */
+static inline void p_controller_init_params(PControllerParams* params) {
+    params->kp = 2.0f;
+    params->output_min = -1000.0f;
+    params->output_max = 1000.0f;
+}
+
+/**
+ * Initialize controller state
+ * @param state Pointer to state structure
+ */
+static inline void p_controller_init_state(PControllerState* state) {
+    state->output = 0.0f;
+    state->error = 0.0f;
+}
+
+/**
+ * Execute one control cycle
+ * @param params Pointer to parameters
+ * @param state Pointer to state (updated in place)
+ * @param setpoint Desired setpoint value
+ * @param feedback Current process feedback
+ * @param dt Time step in seconds (unused for P control)
+ * @return Control output value
+ */
+static inline float p_controller_cyclic(
+    const PControllerParams* params,
+    PControllerState* state,
+    float setpoint,
+    float feedback,
+    float dt
+) {
+    (void)dt;  /* Unused for proportional control */
+    
+    /* Calculate error */
+    state->error = setpoint - feedback;
+    
+    /* Proportional term */
+    state->output = params->kp * state->error;
+    
+    /* Apply output limits */
+    if (state->output > params->output_max) {
+        state->output = params->output_max;
+    } else if (state->output < params->output_min) {
+        state->output = params->output_min;
+    }
+    
+    return state->output;
+}
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* P_CONTROLLER_H */

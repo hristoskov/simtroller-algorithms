@@ -1,0 +1,121 @@
+/**
+ * Lead-Lag Compensator - C++ Implementation
+ * Generated from CPPModel
+ * 
+ * Combines phase lead and lag networks for improved control performance.
+ */
+
+#pragma once
+
+#include <algorithm>
+#include <cstdint>
+
+namespace control {
+
+/**
+ * @brief Lead-Lag Compensator
+ * 
+ * Implements a combined lead-lag compensator with configurable
+ * time constants and gain ratios.
+ * 
+ * Transfer function:
+ * G(s) = K × [(1 + τ_lead×s) / (1 + α×τ_lead×s)] × [(1 + β×τ_lag×s) / (1 + τ_lag×s)]
+ * 
+ * @tparam T Numeric type (float or double)
+ */
+template<typename T = float>
+class LeadLagCompensator {
+public:
+    /**
+     * @brief Compensator parameters
+     */
+    struct Params {
+        T k = static_cast<T>(2);          ///< Overall gain
+        T tauLead = static_cast<T>(0.2);  ///< Lead time constant
+        T tauLag = static_cast<T>(1);     ///< Lag time constant
+        T alpha = static_cast<T>(0.2);    ///< Lead ratio (< 1 for phase lead)
+        T beta = static_cast<T>(5);       ///< Lag ratio (> 1 for phase lag)
+        T outputMin = static_cast<T>(-1000);
+        T outputMax = static_cast<T>(1000);
+    };
+
+    /**
+     * @brief Compensator state
+     */
+    struct State {
+        T output = static_cast<T>(0);
+        T leadState = static_cast<T>(0);
+        T lagState = static_cast<T>(0);
+        T prevError = static_cast<T>(0);
+        T prevLeadOut = static_cast<T>(0);
+    };
+
+private:
+    Params params_;
+    State state_;
+
+public:
+    LeadLagCompensator() = default;
+    explicit LeadLagCompensator(const Params& params) : params_(params) {}
+
+    void reset() { state_ = State{}; }
+    void setParams(const Params& params) { params_ = params; }
+    const Params& getParams() const { return params_; }
+    const State& getState() const { return state_; }
+
+    /**
+     * @brief Execute one compensator cycle
+     * @param setpoint Desired setpoint
+     * @param feedback Current feedback
+     * @param dt Time step in seconds
+     * @return Compensator output
+     */
+    T cyclic(T setpoint, T feedback, T dt) {
+        // Calculate error
+        T error = setpoint - feedback;
+        
+        // Lead network coefficients
+        T leadTauPole = params_.alpha * params_.tauLead;
+        T leadCoeff = dt / (leadTauPole + dt);
+        T derivCoeff = params_.tauLead / (leadTauPole + dt);
+        
+        // Lead filter
+        T leadOut = (static_cast<T>(1) - leadCoeff) * state_.leadState 
+                  + leadCoeff * error 
+                  + derivCoeff * (error - state_.prevError);
+        
+        // Lag network coefficients
+        T lagTauZero = params_.beta * params_.tauLag;
+        T lagCoeff = dt / (params_.tauLag + dt);
+        T lagDerivCoeff = lagTauZero / (params_.tauLag + dt);
+        
+        // Lag filter
+        T lagOut = (static_cast<T>(1) - lagCoeff) * state_.lagState 
+                 + lagCoeff * leadOut 
+                 + lagDerivCoeff * (leadOut - state_.prevLeadOut);
+        
+        // Apply gain and clamp
+        state_.output = std::clamp(
+            params_.k * lagOut, 
+            params_.outputMin, 
+            params_.outputMax
+        );
+        
+        // Update state
+        state_.leadState = leadOut;
+        state_.lagState = lagOut;
+        state_.prevError = error;
+        state_.prevLeadOut = leadOut;
+        
+        return state_.output;
+    }
+
+    T getOutput() const { return state_.output; }
+    T getLeadOutput() const { return state_.leadState; }
+    T getError() const { return state_.prevError; }
+};
+
+using LeadLagCompensatorF = LeadLagCompensator<float>;
+using LeadLagCompensatorD = LeadLagCompensator<double>;
+
+} // namespace control
